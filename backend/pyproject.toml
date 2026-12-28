@@ -1,0 +1,46 @@
+[project]
+name = "cloudops-hub-backend"
+version = "0.1.0"
+description = "CloudOps Hub REST API"
+requires-python = ">=3.14"
+dependencies = [
+  "alembic",
+  "argon2-cffi",
+  "flask",
+  "flask-limiter",
+  "flask-migrate",
+  "flask-smorest",
+  "flask-sqlalchemy",
+  "gunicorn; sys_platform != 'win32'",
+  "marshmallow",
+  "psycopg[binary]",
+  "pyjwt",
+  "python-dotenv",
+  "sqlalchemy>=2",
+]
+
+[dependency-groups]
+dev = ["pip-audit", "pytest", "pytest-cov", "ruff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "SIM", "RET"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
