@@ -21,6 +21,17 @@ try {
     'Opening a second window for the API...'
     Start-Process -FilePath $python -ArgumentList '-m', 'flask', 'run', '--debug' -WorkingDirectory $backend
 
+    # Wait for the API, so the web application does not start with an error.
+    $ready = $false
+    for ($attempt = 0; $attempt -lt 30 -and -not $ready; $attempt++) {
+        try {
+            $answer = Invoke-WebRequest 'http://127.0.0.1:5000/ready' -UseBasicParsing -TimeoutSec 3
+            $ready = $answer.StatusCode -eq 200
+        }
+        catch { Start-Sleep -Seconds 1 }
+    }
+    if (-not $ready) { throw 'The API did not start. Read the message in its window.' }
+
     Set-Location $frontend
     if (-not (Test-Path 'node_modules')) {
         & npm.cmd ci --no-fund --no-audit

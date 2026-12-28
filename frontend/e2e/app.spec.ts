@@ -17,6 +17,9 @@ async function checkPage(page: Page) {
 test('a new user can plan a project from start to finish', async ({ page, context }, info) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
+  page.on('response', (response) => {
+    if (response.status() === 404) problems.push(`Not found: ${response.url()}`);
+  });
   const email = `e2e-${info.project.name}-${Date.now()}@example.com`;
 
   await page.goto('/projects');
@@ -69,8 +72,8 @@ test('a new user can plan a project from start to finish', async ({ page, contex
   await page.emulateMedia({ colorScheme: 'light' });
 
   // The refresh token must be out of reach for scripts, and nothing may be saved for them.
-  const cookie = (await context.cookies('http://localhost:4173/api/auth')).find(
-    ({ name }) => name === 'refresh_token',
+  const cookie = (await context.cookies(`${info.project.use.baseURL}/api/auth`)).find(({ name }) =>
+    name.startsWith('refresh_token'),
   );
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
   expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);

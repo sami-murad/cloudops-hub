@@ -11,8 +11,8 @@ local development to a tested AWS deployment.
 | 1 | Development tools | Done ([evidence](docs/evidence/phase-01-environment.md)) |
 | 2 | Repository | Done ([evidence](docs/evidence/phase-02-repository.md)) |
 | 3 | Flask API, database, authentication | Done ([guide](backend/README.md), [evidence](docs/evidence/phase-03-backend.md)) |
-| 4 | React frontend | In review ([guide](frontend/README.md)) |
-| 5 | Docker and Docker Compose | Planned |
+| 4 | React frontend | Done ([guide](frontend/README.md), [evidence](docs/evidence/phase-04-frontend.md)) |
+| 5 | Docker and Docker Compose | In review ([guide](docker/README.md)) |
 | 6 | Automated tests and security scans | Planned |
 | 7 to 11 | Terraform, GitHub OIDC, AWS ECS deployment | Planned |
 | 13 to 14 | Monitoring, backup and restore | Planned |
@@ -27,10 +27,10 @@ With Docker Desktop running, in Windows PowerShell:
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-app.ps1
 ```
 
-Then open <http://localhost:5173>. [Windows setup](docs/setup-windows.md) lists the tools you need.
+Then open <http://localhost:8080>. To change the code, use `scripts\dev.ps1` instead. [Windows setup](docs/setup-windows.md) lists the tools you need.
 
 ## Planned stack
 
@@ -58,9 +58,10 @@ Amazon ECS Fargate, CloudWatch, Prometheus, Grafana, Kubernetes and Helm.
 - [Windows setup](docs/setup-windows.md)
 - [Backend](backend/README.md)
 - [Frontend](frontend/README.md)
+- [Docker](docker/README.md)
 - [Costs](docs/costs.md)
 - [Security](SECURITY.md)
 
-## License
+## Author
 
-[MIT](LICENSE)
+Sami Murad ([sami-murad](https://github.com/sami-murad)). Licensed under [MIT](LICENSE).

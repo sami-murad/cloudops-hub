@@ -4,6 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $failed = @()
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
 function Invoke-Npm {
     param([string]$Name, [string[]]$Arguments)

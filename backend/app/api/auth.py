@@ -8,7 +8,6 @@ from app.models import User
 from app.schemas.auth import LoginSchema, RegisterSchema, SessionSchema, UserSchema
 from app.services import tokens, users
 
-COOKIE_NAME = "refresh_token"
 COOKIE_PATH = "/api/auth"
 
 blp = Blueprint("auth", __name__, url_prefix="/api/auth", description="Sign-up and sessions")
@@ -25,7 +24,7 @@ def _session_response(user: User, refresh_token: str):
     )
     response = make_response(jsonify(body))
     response.set_cookie(
-        COOKIE_NAME,
+        current_app.config["REFRESH_COOKIE_NAME"],
         refresh_token,
         max_age=current_app.config["REFRESH_TOKEN_LIFETIME"],
         path=COOKIE_PATH,
@@ -36,9 +35,13 @@ def _session_response(user: User, refresh_token: str):
     return response
 
 
+def _refresh_cookie() -> str:
+    return request.cookies.get(current_app.config["REFRESH_COOKIE_NAME"], "")
+
+
 def _clear_cookie(response):
     response.delete_cookie(
-        COOKIE_NAME,
+        current_app.config["REFRESH_COOKIE_NAME"],
         path=COOKIE_PATH,
         httponly=True,
         secure=current_app.config["REFRESH_COOKIE_SECURE"],
@@ -86,7 +89,7 @@ class Refresh(MethodView):
     def post(self):
         """Exchange the refresh cookie for a new access token. Each cookie works once."""
         try:
-            user, replacement = tokens.rotate_refresh_token(request.cookies.get(COOKIE_NAME, ""))
+            user, replacement = tokens.rotate_refresh_token(_refresh_cookie())
         except tokens.InvalidTokenError:
             body = {"code": 401, "status": "Unauthorized", "message": "Sign in to continue."}
             return _clear_cookie(make_response(jsonify(body), 401))
@@ -98,7 +101,7 @@ class Logout(MethodView):
     @blp.response(204)
     def post(self):
         """End this session and remove the refresh cookie."""
-        if token := request.cookies.get(COOKIE_NAME):
+        if token := _refresh_cookie():
             tokens.end_session(token)
         return _clear_cookie(make_response("", 204))
 
