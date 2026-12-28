@@ -17,6 +17,19 @@ to `main`, and once a week. It is free, because the repository is public and use
   cannot run. This happened to the official Trivy action in March 2026.
 - Dependabot opens grouped update requests once a month, after new releases are a week old.
 
+## Protection of `main`
+
+[`ruleset-main.json`](../.github/ruleset-main.json) defines the rule: changes reach `main` only
+through a pull request, all four jobs must pass, and nobody can delete the branch or rewrite its
+history. No second person has to approve, because this project has one developer. Create the rule
+once:
+
+```powershell
+gh api -X POST "repos/{owner}/{repo}/rulesets" --input .github/ruleset-main.json
+```
+
+To change or pause it, open **Settings > Rules > Rulesets** on GitHub.
+
 ## When a check fails
 
 1. Open the pull request and select **Details** beside the red check.

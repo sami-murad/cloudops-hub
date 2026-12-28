@@ -66,6 +66,9 @@ try {
     $extra = Invoke-InContainer 'api' 'find /srv -name ''.env*'' -o -name ''test_*'' -o -name ''*.pem'''
     Write-Check ($extra -eq '') 'the API image contains no secrets or tests'
 
+    Invoke-InContainer 'api' 'python -m pip --version' | Out-Null
+    Write-Check ($LASTEXITCODE -ne 0) 'the API image has no package installer'
+
     $page = Invoke-WebRequest "$url/projects" -UseBasicParsing
     Write-Check ($page.StatusCode -eq 200) 'a page address opens directly'
     Write-Check ("$($page.Headers['Content-Security-Policy'])" -like "*default-src 'self'*") 'security headers are sent'

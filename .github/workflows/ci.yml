@@ -138,9 +138,11 @@ jobs:
       # Problems without a fix are shown by the next step, but do not block a merge.
       - name: Fixable vulnerabilities in the images
         run: |
+          failed=0
           for image in cloudops-hub-api:local cloudops-hub-web:local; do
-            trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$image"
+            trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
           done
+          exit "$failed"
       - name: All serious vulnerabilities (information only)
         if: ${{ !cancelled() }}
         run: |
