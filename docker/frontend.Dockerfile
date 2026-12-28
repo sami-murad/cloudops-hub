@@ -10,6 +10,10 @@ RUN npm run build
 
 # This nginx image runs as a normal user and listens on port 8080.
 FROM nginx/nginx-unprivileged:stable-alpine
+# Installs security fixes that Alpine released after this base image was built. Named packages
+# only, so that nginx itself never changes by accident.
+USER root
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
 ENV API_UPSTREAM=http://api:5000 NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 COPY docker/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docker/nginx/security-headers.conf /etc/nginx/security-headers.conf
