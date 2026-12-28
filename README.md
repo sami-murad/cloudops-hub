@@ -1,5 +1,7 @@
 # CloudOps Hub
 
+[![CI](https://github.com/sami-murad/cloudops-hub/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sami-murad/cloudops-hub/actions/workflows/ci.yml)
+
 A project and task management application, built to practise the full path from
 local development to a tested AWS deployment.
 
@@ -12,8 +14,8 @@ local development to a tested AWS deployment.
 | 2 | Repository | Done ([evidence](docs/evidence/phase-02-repository.md)) |
 | 3 | Flask API, database, authentication | Done ([guide](backend/README.md), [evidence](docs/evidence/phase-03-backend.md)) |
 | 4 | React frontend | Done ([guide](frontend/README.md), [evidence](docs/evidence/phase-04-frontend.md)) |
-| 5 | Docker and Docker Compose | In review ([guide](docker/README.md)) |
-| 6 | Automated tests and security scans | Planned |
+| 5 | Docker and Docker Compose | Done ([guide](docker/README.md), [evidence](docs/evidence/phase-05-docker.md)) |
+| 6 | Automated tests and security scans | In review ([guide](docs/ci.md)) |
 | 7 to 11 | Terraform, GitHub OIDC, AWS ECS deployment | Planned |
 | 13 to 14 | Monitoring, backup and restore | Planned |
 | 15 | Kubernetes with kind and Helm | Planned |
@@ -59,6 +61,7 @@ Amazon ECS Fargate, CloudWatch, Prometheus, Grafana, Kubernetes and Helm.
 - [Backend](backend/README.md)
 - [Frontend](frontend/README.md)
 - [Docker](docker/README.md)
+- [Automated checks](docs/ci.md)
 - [Costs](docs/costs.md)
 - [Security](SECURITY.md)
 

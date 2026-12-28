@@ -8,6 +8,9 @@ $root = Split-Path -Parent $PSScriptRoot
 $project = 'cloudops-hub-test'
 $url = 'http://localhost:8081'
 $failures = 0
+# The same script runs on Windows and in GitHub Actions on Linux.
+$npm = 'npm'
+if ($env:OS -eq 'Windows_NT') { $npm = 'npm.cmd' }
 [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 
 function Write-Check {
@@ -33,7 +36,7 @@ $old = @{ WEB_PORT = $env:WEB_PORT; DB_PORT = $env:DB_PORT; E2E_BASE_URL = $env:
 $started = $false
 try {
     if (-not (Test-Path '.env')) { 'RESULT: FAILED - run scripts\setup-backend.ps1 first'; exit 1 }
-    if (-not (Test-Path 'frontend\node_modules')) { 'RESULT: FAILED - run scripts\test-frontend.ps1 first'; exit 1 }
+    if (-not (Test-Path 'frontend/node_modules')) { 'RESULT: FAILED - run scripts\test-frontend.ps1 first'; exit 1 }
     $env:WEB_PORT = '8081'
     $env:DB_PORT = '5434'
     $env:E2E_BASE_URL = $url
@@ -72,7 +75,7 @@ try {
     ''
     '==> Browser tests'
     Push-Location frontend
-    try { & npm.cmd run test:e2e; $browser = $LASTEXITCODE } finally { Pop-Location }
+    try { & $npm run test:e2e; $browser = $LASTEXITCODE } finally { Pop-Location }
     Write-Check ($browser -eq 0) 'a user can sign up, plan a project and sign out'
 
     ''

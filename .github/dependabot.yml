@@ -1,0 +1,38 @@
+# Opens one grouped pull request for each area, once a month. CI tests each one.
+# The waiting period gives the community time to discover malicious releases. Security updates
+# do not wait.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      python: { patterns: ['*'] }
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      npm: { patterns: ['*'] }
+    ignore:
+      # openapi-typescript supports only TypeScript 5.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    groups:
+      actions: { patterns: ['*'] }
+
+  - package-ecosystem: docker
+    directory: /docker
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    ignore:
+      # New Python and Node.js versions are planned changes, not automatic ones.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']

@@ -1,0 +1,29 @@
+# Automated checks
+
+GitHub Actions runs [`ci.yml`](../.github/workflows/ci.yml) on every pull request, on every change
+to `main`, and once a week. It is free, because the repository is public and uses standard runners.
+
+| Job | What it checks |
+| --- | --- |
+| Backend | Lint, format, tests on PostgreSQL 17, coverage of at least 90%, vulnerable packages |
+| Frontend | Lint, format, types, build, component tests, vulnerable packages |
+| Secrets and configuration | Secrets in the whole Git history, workflow mistakes, unsafe Docker and Terraform settings |
+| Containers | Builds the images, runs `scripts/test-containers.ps1`, scans both images with Trivy |
+
+## Safety
+
+- The workflow can only read the code. It has no secrets and no access to AWS.
+- Actions are pinned to a full commit, and scanners to a checksum. A replaced tag or download
+  cannot run. This happened to the official Trivy action in March 2026.
+- Dependabot opens grouped update requests once a month, after new releases are a week old.
+
+## When a check fails
+
+1. Open the pull request and select **Details** beside the red check.
+2. Read the first failed step.
+3. Run the matching script on your computer: `test-backend.ps1`, `test-frontend.ps1` or
+   `test-containers.ps1`.
+
+If the image scan fails without a change from you, a new fixable vulnerability was published. Run
+the workflow again first, because the base image may already be repaired. Otherwise, update the
+affected package.
