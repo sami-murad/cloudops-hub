@@ -10,8 +10,8 @@ local development to a tested AWS deployment.
 | --- | --- | --- |
 | 1 | Development tools | Done ([evidence](docs/evidence/phase-01-environment.md)) |
 | 2 | Repository | Done ([evidence](docs/evidence/phase-02-repository.md)) |
-| 3 | Flask API, database, authentication | In review ([guide](backend/README.md)) |
-| 4 | React frontend | Planned |
+| 3 | Flask API, database, authentication | Done ([guide](backend/README.md), [evidence](docs/evidence/phase-03-backend.md)) |
+| 4 | React frontend | In review ([guide](frontend/README.md)) |
 | 5 | Docker and Docker Compose | Planned |
 | 6 | Automated tests and security scans | Planned |
 | 7 to 11 | Terraform, GitHub OIDC, AWS ECS deployment | Planned |
@@ -20,6 +20,17 @@ local development to a tested AWS deployment.
 | 16 to 17 | Load and failure tests, release | Planned |
 
 Phase 12 (custom domain) is skipped because the project has no domain.
+
+## Run it locally
+
+With Docker Desktop running, in Windows PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-backend.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\dev.ps1
+```
+
+Then open <http://localhost:5173>. [Windows setup](docs/setup-windows.md) lists the tools you need.
 
 ## Planned stack
 
@@ -46,6 +57,7 @@ Amazon ECS Fargate, CloudWatch, Prometheus, Grafana, Kubernetes and Helm.
 - [Architecture](docs/architecture.md)
 - [Windows setup](docs/setup-windows.md)
 - [Backend](backend/README.md)
+- [Frontend](frontend/README.md)
 - [Costs](docs/costs.md)
 - [Security](SECURITY.md)
 
