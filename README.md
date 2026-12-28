@@ -9,8 +9,8 @@ local development to a tested AWS deployment.
 | Phase | Work | Status |
 | --- | --- | --- |
 | 1 | Development tools | Done ([evidence](docs/evidence/phase-01-environment.md)) |
-| 2 | Repository | In progress |
-| 3 | Flask API, database, authentication | Planned |
+| 2 | Repository | Done ([evidence](docs/evidence/phase-02-repository.md)) |
+| 3 | Flask API, database, authentication | In review ([guide](backend/README.md)) |
 | 4 | React frontend | Planned |
 | 5 | Docker and Docker Compose | Planned |
 | 6 | Automated tests and security scans | Planned |
@@ -45,6 +45,7 @@ Amazon ECS Fargate, CloudWatch, Prometheus, Grafana, Kubernetes and Helm.
 
 - [Architecture](docs/architecture.md)
 - [Windows setup](docs/setup-windows.md)
+- [Backend](backend/README.md)
 - [Costs](docs/costs.md)
 - [Security](SECURITY.md)
 
