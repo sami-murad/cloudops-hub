@@ -10,7 +10,11 @@ RUN /venv/bin/pip install --require-hashes --only-binary=:all: -r /tmp/requireme
 
 FROM python:3.14-slim
 ENV PATH=/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 FLASK_APP=wsgi:app
-RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+# The running application never installs packages. Without pip, there is less to attack and
+# nothing from pip's own bundled libraries to keep up to date.
+RUN python -m pip uninstall --yes --root-user-action=ignore pip \
+  && rm -r /usr/local/lib/python3.14/ensurepip \
+  && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin app
 WORKDIR /srv
 COPY --from=build /venv /venv
 # The files belong to root, so the running application cannot change its own code.

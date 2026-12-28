@@ -1,0 +1,159 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Mondays at 03:17 UTC, because new vulnerabilities appear in code that has not changed.
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+# Every job starts with read access to the code and nothing else.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: cloudops_test
+          POSTGRES_USER: cloudops
+          # Exists only for this run, on a server that nobody else can reach.
+          POSTGRES_PASSWORD: ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U cloudops"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://cloudops:ci-only@127.0.0.1:5432/cloudops_test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Install packages
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.txt
+      - name: Lint
+        run: python -m ruff check .
+      - name: Format
+        run: python -m ruff format --check .
+      - name: Tests and coverage
+        run: python -m pytest --cov
+      - name: Known vulnerabilities
+        run: python -m pip_audit -r requirements-dev.txt --disable-pip
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install packages
+        run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Format
+        run: npm run format:check
+      - name: Types and build
+        run: npm run build
+      - name: Component tests and coverage
+        run: npm test
+      - name: Known vulnerabilities
+        run: npm audit --audit-level=high
+
+  security:
+    name: Secrets and configuration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # the secret scan reads the whole history
+      - name: Install scanners
+        run: bash scripts/ci/install-tools.sh trivy gitleaks actionlint
+      - name: Secrets in the Git history
+        run: gitleaks git --redact --no-banner .
+      - name: Workflow files
+        run: actionlint
+      - name: Docker and infrastructure settings
+        run: trivy config --exit-code 1 --severity HIGH,CRITICAL .
+      - name: Repository rules
+        shell: pwsh
+        run: ./scripts/verify-repository.ps1
+
+  containers:
+    name: Containers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install browser test packages
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: Create settings with random secrets
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 32)/" \
+              -e "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+      - name: Build and test the complete application
+        shell: pwsh
+        run: ./scripts/test-containers.ps1
+      - name: Install scanner
+        run: bash scripts/ci/install-tools.sh trivy
+      # Problems without a fix are shown by the next step, but do not block a merge.
+      - name: Fixable vulnerabilities in the images
+        run: |
+          failed=0
+          for image in cloudops-hub-api:local cloudops-hub-web:local; do
+            trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
+          done
+          exit "$failed"
+      - name: All serious vulnerabilities (information only)
+        if: ${{ !cancelled() }}
+        run: |
+          for image in cloudops-hub-api:local cloudops-hub-web:local; do
+            trivy image --scanners vuln --severity HIGH,CRITICAL "$image" || true
+          done
+      - name: Save browser test evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests
+          path: frontend/test-results
+          retention-days: 7
+          if-no-files-found: ignore
