@@ -14,6 +14,7 @@ from app.schemas.projects import (
 )
 from app.services.access import find_project, projects_for
 from app.services.paging import get_page
+from app.services.stats import add_task_counts
 
 blp = Blueprint("projects", __name__, url_prefix="/api/projects", description="Projects")
 
@@ -35,7 +36,9 @@ class Projects(MethodView):
         scope = query.pop("scope")
         check_scope(scope)
         projects = projects_for(g.current_user, scope)
-        return get_page(projects.order_by(Project.created_at.desc(), Project.id), **query)
+        page = get_page(projects.order_by(Project.created_at.desc(), Project.id), **query)
+        add_task_counts(page["items"])
+        return page
 
     @login_required
     @blp.arguments(ProjectCreateSchema)
@@ -45,6 +48,7 @@ class Projects(MethodView):
         project = Project(owner_id=g.current_user.id, **data)
         db.session.add(project)
         db.session.commit()
+        add_task_counts([project])
         return project
 
 
@@ -54,7 +58,9 @@ class ProjectDetail(MethodView):
     @blp.response(200, ProjectSchema)
     def get(self, project_id):
         """Get one project."""
-        return get_project_or_404(project_id)
+        project = get_project_or_404(project_id)
+        add_task_counts([project])
+        return project
 
     @login_required
     @blp.arguments(ProjectUpdateSchema)
@@ -65,6 +71,7 @@ class ProjectDetail(MethodView):
         for name, value in data.items():
             setattr(project, name, value)
         db.session.commit()
+        add_task_counts([project])
         return project
 
     @login_required

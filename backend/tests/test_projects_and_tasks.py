@@ -42,6 +42,14 @@ def test_task_lifecycle(user, project, task):
     assert user.get(url).status_code == 404
 
 
+def test_projects_include_task_counts(user, other, project, task):
+    user.post(f"/api/projects/{project['id']}/tasks", json={"title": "Done", "status": "completed"})
+    expected = {"total": 2, "pending": 1, "in_progress": 0, "completed": 1}
+    assert user.get(f"/api/projects/{project['id']}").json["task_counts"] == expected
+    assert user.get("/api/projects").json["items"][0]["task_counts"] == expected
+    assert other.post("/api/projects", json={"name": "Empty"}).json["task_counts"]["total"] == 0
+
+
 def test_deleting_a_project_deletes_its_tasks(user, project, task):
     user.delete(f"/api/projects/{project['id']}")
     assert user.get(f"/api/tasks/{task['id']}").status_code == 404

@@ -2,6 +2,7 @@
 
 import json
 import logging
+from pathlib import Path
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -104,6 +105,12 @@ def test_openapi_documents_the_api(client):
     assert spec["paths"]["/api/projects"]["get"]["security"] == [{"bearerAuth": []}]
     assert "security" not in spec["paths"]["/api/auth/login"]["post"]
     assert client.get("/api/docs").status_code == 200
+
+
+def test_frontend_uses_the_current_api_description(client):
+    """If this fails, run `npm run api:update` in the frontend folder."""
+    saved = Path(__file__).parents[2] / "frontend" / "openapi.json"
+    assert json.loads(saved.read_text(encoding="utf-8")) == client.get("/api/openapi.json").json
 
 
 def test_migrations_match_the_models(app):
