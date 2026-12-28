@@ -82,15 +82,16 @@ export const useSaveProject = (id?: string) =>
     ),
   );
 
-/** The caller leaves the page first, so the deleted project is not requested again. */
 export function useDeleteProject() {
   const queries = useQueryClient();
   return useMutation({
     mutationFn: (id: string) =>
       call(api.DELETE('/api/projects/{project_id}', { params: { path: { project_id: id } } })),
     onSuccess: (_, id) => {
-      queries.removeQueries({ queryKey: ['projects', 'one', id] });
-      queries.removeQueries({ queryKey: ['tasks', id] });
+      // Mark as out of date without asking the server again, because the project is gone.
+      const refetchType = 'none';
+      void queries.invalidateQueries({ queryKey: ['projects', 'one', id], refetchType });
+      void queries.invalidateQueries({ queryKey: ['tasks', id], refetchType });
       void queries.invalidateQueries({ queryKey: ['projects', 'list'] });
       void queries.invalidateQueries({ queryKey: ['stats'] });
     },

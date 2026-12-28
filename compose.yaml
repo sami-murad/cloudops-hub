@@ -1,5 +1,32 @@
-# Local development services. Values come from .env.
+# The complete application on this computer. Values come from .env.
+#   docker compose up --detach --wait db    only PostgreSQL, for development
+#   scripts/start-app.ps1                   everything, in containers
 name: cloudops-hub
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+x-api: &api
+  image: cloudops-hub-api:local
+  build:
+    context: .
+    dockerfile: docker/backend.Dockerfile
+  environment:
+    # The same strict settings as on AWS. Browsers accept the secure cookie on localhost.
+    APP_ENV: production
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    DB_HOST: db
+    DB_PORT: 5432
+    POSTGRES_DB: ${POSTGRES_DB:?Run scripts/setup-backend.ps1 first}
+    POSTGRES_USER: ${POSTGRES_USER:?Run scripts/setup-backend.ps1 first}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup-backend.ps1 first}
+    JWT_SECRET: ${JWT_SECRET:?Run scripts/setup-backend.ps1 first}
+    TRUSTED_PROXY_COUNT: 1
+  tmpfs: [/tmp]
+  mem_limit: 256m
 
 services:
   db:
@@ -14,6 +41,7 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./database/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
     healthcheck:
       # -h makes the check wait until first-time setup has finished.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -22,6 +50,43 @@ services:
       retries: 20
     mem_limit: 256m
     restart: unless-stopped
+
+  # Updates the tables once and stops. The API starts only if this succeeds.
+  migrate:
+    <<: [*api, *hardening]
+    command: ["python", "-m", "flask", "db", "upgrade"]
+    healthcheck: { disable: true }
+    restart: "no"
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: [*api, *hardening]
+    networks: [data, web]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Serves the React files and passes /api on. It cannot reach the database.
+  web:
+    <<: *hardening
+    image: cloudops-hub-web:local
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101
+    networks: [web]
+    mem_limit: 64m
+    depends_on:
+      api: { condition: service_healthy }
+
+networks:
+  data:
+  web:
 
 volumes:
   db-data:

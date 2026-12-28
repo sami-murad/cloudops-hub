@@ -19,7 +19,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-frontend.
 ```
 
 The browser tests use Microsoft Edge, which Windows already has. They start their own servers on
-ports 5001 and 4173 and use only the test database. Do not run them at the same time as the backend
+ports 5001 and 4173, and use only the test database. Do not run them at the same time as the backend
 tests, because both use that database. To use Chrome, first run `$env:E2E_BROWSER = 'chrome'`.
 
 ## How it works

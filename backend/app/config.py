@@ -104,6 +104,12 @@ class Config:
     def REFRESH_COOKIE_SECURE(self) -> bool:  # noqa: N802  (Flask setting name)
         return self.ENVIRONMENT == "production"
 
+    @property
+    def REFRESH_COOKIE_NAME(self) -> str:  # noqa: N802  (Flask setting name)
+        # Browsers share cookies between ports of localhost. Different names keep the
+        # development application and the containers from replacing each other's session.
+        return "refresh_token_secure" if self.REFRESH_COOKIE_SECURE else "refresh_token"
+
     @classmethod
     def from_env(cls) -> Config:
         return cls(

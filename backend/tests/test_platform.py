@@ -139,6 +139,7 @@ def test_production_configuration(monkeypatch):
     _production_env(monkeypatch)
     config = Config.from_env()
     assert config.REFRESH_COOKIE_SECURE is True
+    assert config.REFRESH_COOKIE_NAME != make_config().REFRESH_COOKIE_NAME
     assert config.SQLALCHEMY_DATABASE_URI.password == "p@ss/word"
     assert config.SQLALCHEMY_DATABASE_URI.query["sslmode"] == "require"
     assert "p@ss" not in repr(config)
