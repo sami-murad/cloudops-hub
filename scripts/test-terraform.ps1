@@ -36,11 +36,9 @@ try {
             Copy-Item $devLock $prodLock
         }
         $folder = Join-Path $environments $name
-        $arguments = @('init', '-backend=false', '-input=false', '-no-color')
-        # Use exactly the locked providers, and fail if a checksum is wrong. Without this, Terraform
-        # on Linux adds its own checksum to a file that was created on Windows.
-        if (Test-Path (Join-Path $folder $lockName)) { $arguments += '-lockfile=readonly' }
-        $ready = Invoke-Terraform $folder $arguments
+        # Terraform installs the locked versions and fails if a checksum is wrong. On another
+        # operating system it may add that system's checksum to the lock file. That is harmless.
+        $ready = Invoke-Terraform $folder @('init', '-backend=false', '-input=false', '-no-color')
         if (-not $ready) { $failed += "$name (init)"; continue }
         if (-not (Invoke-Terraform $folder @('validate', '-no-color'))) { $failed += "$name (validate)" }
     }

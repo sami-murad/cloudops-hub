@@ -130,6 +130,13 @@ jobs:
       - name: Format, validate and test
         shell: pwsh
         run: ./scripts/test-terraform.ps1
+      # Linux adds its own checksums to a lock file from Windows. Versions must stay the same.
+      - name: Locked versions did not change
+        run: |
+          if git diff --unified=0 -- infrastructure | grep -E '^[-+] *(provider|version|constraints) '; then
+            echo "Run scripts/test-terraform.ps1 on your computer and commit the lock files."
+            exit 1
+          fi
 
   containers:
     name: Containers
