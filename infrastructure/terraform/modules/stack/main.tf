@@ -2,6 +2,8 @@
 
 data "aws_caller_identity" "current" {}
 
+data "aws_partition" "current" {}
+
 locals {
   project = "cloudops-hub"
   name    = "${local.project}-${var.environment}"
@@ -53,9 +55,13 @@ module "api" {
   image             = var.image
   tasks             = var.production_grade ? 2 : 1
   origin_secret     = random_password.origin.result
-  certificate_arn   = try(var.domain.loadbalancer_certificate_arn, null)
-  log_days          = var.production_grade ? 90 : 7
-  protect           = var.production_grade
+
+  # Created once for the account. See the bootstrap folder.
+  permissions_boundary_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/${local.project}-boundary"
+
+  certificate_arn = try(var.domain.loadbalancer_certificate_arn, null)
+  log_days        = var.production_grade ? 90 : 7
+  protect         = var.production_grade
 
   environment = {
     APP_ENV             = "production"

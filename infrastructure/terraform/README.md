@@ -2,8 +2,8 @@
 
 The design is explained in [AWS design](../../docs/aws-design.md).
 
-> **Do not run `terraform apply` yet.** The AWS account setup, state storage and cost approval come
-> in Phases 7, 10 and 11.
+> **Do not run `terraform apply` for `dev` or `prod`.** GitHub Actions will deploy `dev` in Phase 11.
+> `scripts/setup-aws.ps1` applies the `bootstrap` folder. See [AWS account](../../docs/aws-account.md).
 
 ## Check the code
 
@@ -17,6 +17,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-terraform
 
 | Folder | Content |
 | --- | --- |
+| `bootstrap` | Once per account: budget, image repository, GitHub sign-in |
 | `environments/dev` | Low-cost version that can be deployed and deleted |
 | `environments/prod` | Tested design with redundancy. Not deployed |
 | `modules/stack` | The complete application. Both environments use it, so they cannot drift apart |
@@ -29,6 +30,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-terraform
 
 ## Rules
 
-- Commit `.terraform.lock.hcl` in both environments. It fixes the exact provider version.
+- Commit `.terraform.lock.hcl` in `bootstrap` and both environments. It fixes the exact provider version.
 - Never commit `terraform.tfvars`, plan files or state files. Git ignores them.
 - Never change AWS resources by hand. Terraform would undo the change or fail.

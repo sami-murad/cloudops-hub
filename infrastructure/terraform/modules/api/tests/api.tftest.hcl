@@ -45,7 +45,9 @@ variables {
   secret_arns       = { JWT_SECRET = "arn:aws:ssm:us-east-1:111122223333:parameter/test/jwt-secret" }
   origin_secret     = "test-only-value"
   log_days          = 7
-  protect           = false
+
+  permissions_boundary_arn = "arn:aws:iam::111122223333:policy/test-boundary"
+  protect                  = false
 }
 
 run "only_cloudfront_and_the_load_balancer_get_in" {
@@ -94,6 +96,10 @@ run "container_is_locked_down" {
       statement.Resource != "*" || statement.Action == "ecr:GetAuthorizationToken"
     ])
     error_message = "Only the registry sign-in may use the resource *."
+  }
+  assert {
+    condition     = aws_iam_role.execution.permissions_boundary == "arn:aws:iam::111122223333:policy/test-boundary"
+    error_message = "The role must have a permissions boundary."
   }
   assert {
     condition     = strcontains(aws_iam_role_policy.execution.policy, "repository/cloudops-hub-api\"")

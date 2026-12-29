@@ -43,6 +43,12 @@ try {
         if (-not (Invoke-Terraform $folder @('validate', '-no-color'))) { $failed += "$name (validate)" }
     }
 
+    ''
+    '==> Account setup (bootstrap)'
+    $folder = Join-Path $terraform 'bootstrap'
+    if (-not (Invoke-Terraform $folder @('init', '-backend=false', '-input=false', '-no-color'))) { $failed += 'bootstrap (init)' }
+    elseif (-not (Invoke-Terraform $folder @('test', '-no-color'))) { $failed += 'bootstrap (test)' }
+
     foreach ($name in 'network', 'api', 'stack') {
         ''
         "==> Tests of module $name"

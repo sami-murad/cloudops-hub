@@ -1,6 +1,10 @@
 # Costs
 
-Local development costs $0. Nothing is deployed to AWS yet.
+Local development costs $0. The application is not deployed to AWS yet.
+
+The [account setup](aws-account.md) has no hourly cost. The budget and the GitHub sign-in are free.
+The state bucket holds a few kilobytes, which costs less than $0.01 a month. Stored images cost
+about $0.10 per GB and month after the first deployment.
 
 These are estimates in USD for US East (N. Virginia), made on 28 December 2026 with 730
 hours in a month. Check current prices again before every deployment.

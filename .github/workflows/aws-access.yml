@@ -1,0 +1,81 @@
+# Proves that GitHub Actions can sign in to AWS without stored keys, and that the limits work.
+# It only reads and creates nothing. Start it by hand: Actions > AWS access > Run workflow.
+name: AWS access
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: aws-access
+
+jobs:
+  allowed:
+    name: Sign in from the approved environment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: aws-dev
+    permissions:
+      id-token: write # needed to request GitHub's sign-in token
+    steps:
+      - name: Show the identity in GitHub's token
+        run: |
+          token="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)"
+          echo "::add-mask::$token"
+          # Only these claims are printed, never the token.
+          jq -rR 'split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | . + ("=" * ((4 - length % 4) % 4))
+            | @base64d | fromjson | {sub, aud, ref, environment}' <<< "$token"
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Allowed actions work
+        run: aws ecr describe-images --repository-name cloudops-hub-api --query 'length(imageDetails)'
+
+      - name: Forbidden actions are refused
+        env:
+          STATE_BUCKET: ${{ secrets.AWS_STATE_BUCKET }}
+        run: |
+          refused() {
+            local name="$1" output; shift
+            if output="$("$@" 2>&1)"; then echo "FAILED: $name was allowed"; exit 1; fi
+            if ! grep -qE 'AccessDenied|UnauthorizedOperation|not authorized' <<< "$output"; then
+              echo "FAILED: $name stopped for another reason: $output"; exit 1
+            fi
+            echo "Refused as expected: $name"
+          }
+          refused 'list users' aws iam list-users
+          refused 'create an access key' aws iam create-access-key --user-name nobody
+          refused 'create a disk' aws ec2 create-volume --size 1 --availability-zone us-east-1a --dry-run
+          refused 'use another region' aws ecs list-clusters --region eu-west-1
+          refused 'read the account setup' aws s3api get-object --bucket "$STATE_BUCKET" --key bootstrap/terraform.tfstate /dev/null
+
+  refused:
+    name: Refuse a job outside the environment
+    needs: allowed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+    steps:
+      - name: Try to sign in to AWS
+        id: login
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          disable-retry: true
+
+      - name: AWS must have refused
+        env:
+          OUTCOME: ${{ steps.login.outcome }}
+        run: |
+          if [ "$OUTCOME" != failure ]; then echo "FAILED: the sign-in was $OUTCOME"; exit 1; fi
+          echo 'AWS refused the sign-in as expected'

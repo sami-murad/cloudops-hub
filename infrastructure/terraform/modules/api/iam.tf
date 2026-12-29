@@ -19,6 +19,9 @@ resource "aws_iam_role" "execution" {
   name        = "${var.name}-api-execution"
   description = "Lets ECS start the CloudOps Hub API"
 
+  # GitHub Actions may create this role only together with this limit.
+  permissions_boundary = var.permissions_boundary_arn
+
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

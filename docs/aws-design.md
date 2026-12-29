@@ -55,7 +55,7 @@ NAT Gateway. Nobody can connect to it, because its security group accepts only t
 
 - **ECS start role:** pull one image repository, write to one log group, read two secrets.
 - **The API itself:** no AWS permissions, because it does not call AWS.
-- **GitHub Actions:** gets a short-lived role in Phase 10. No access keys.
+- **GitHub Actions:** gets a short-lived role after a manual approval. No access keys. See [AWS account](aws-account.md).
 
 ## Secrets
 

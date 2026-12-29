@@ -126,6 +126,7 @@ jobs:
         run: |
           test -f infrastructure/terraform/environments/dev/.terraform.lock.hcl
           test -f infrastructure/terraform/environments/prod/.terraform.lock.hcl
+          test -f infrastructure/terraform/bootstrap/.terraform.lock.hcl
       # Needs no AWS account: the tests replace AWS with a mock.
       - name: Format, validate and test
         shell: pwsh

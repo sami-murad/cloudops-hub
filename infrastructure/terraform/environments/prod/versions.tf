@@ -12,7 +12,7 @@ terraform {
     }
   }
 
-  # The bucket is created in Phase 10. S3 itself locks the state, so no DynamoDB table is needed.
+  # scripts/setup-aws.ps1 creates the bucket. S3 itself locks the state, so no DynamoDB table is needed.
   backend "s3" {
     key          = "prod/terraform.tfstate"
     encrypt      = true
