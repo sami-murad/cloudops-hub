@@ -38,10 +38,11 @@ jobs:
       # Everything that can fail without AWS comes first, so a bad version costs nothing.
       - name: Build the API image
         run: docker build --file docker/backend.Dockerfile --tag cloudops-hub-api:local .
+      # A separate step, because GitHub finds a new tool only from the next step on.
+      - name: Install scanner
+        run: bash scripts/ci/install-tools.sh trivy
       - name: Refuse an image with serious vulnerabilities that have a fix
-        run: |
-          bash scripts/ci/install-tools.sh trivy
-          trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 cloudops-hub-api:local
+        run: trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 cloudops-hub-api:local
       # No package cache: this job can change AWS, and other jobs can write to a cache.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
