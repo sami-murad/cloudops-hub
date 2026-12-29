@@ -1,6 +1,7 @@
 # AWS design
 
-This is the design for region `us-east-1`. **Nothing described here exists yet.** The code is in
+This is the design for region `us-east-1`. `dev` exists only while it is needed, see
+[Deployment](deployment.md). The code is in
 [`infrastructure/terraform`](../infrastructure/terraform/README.md).
 
 ## Who can reach what

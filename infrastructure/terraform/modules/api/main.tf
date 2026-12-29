@@ -62,6 +62,10 @@ resource "aws_ecs_task_definition" "api" {
   memory                   = 512
   execution_role_arn       = aws_iam_role.execution.arn
 
+  # Keep old versions, because the service still runs the old one while the new one starts.
+  # Versions cost nothing.
+  skip_destroy = true
+
   runtime_platform {
     operating_system_family = "LINUX"
     cpu_architecture        = "X86_64"

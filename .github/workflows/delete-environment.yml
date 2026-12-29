@@ -1,0 +1,63 @@
+# Deletes the dev environment and all its data, so that it stops costing money.
+# Start it by hand: Actions > Delete environment > Run workflow.
+name: Delete environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'This deletes the website, the API and the database with all accounts and projects. Type: delete dev'
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: aws-dev
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  delete:
+    name: Delete dev
+    if: ${{ inputs.confirm == 'delete dev' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: aws-dev
+    permissions:
+      contents: read
+      id-token: write # short-lived sign-in to AWS
+    env:
+      AWS_REGION: us-east-1
+      TF_IN_AUTOMATION: '1'
+      TF_INPUT: '0'
+      # Terraform needs a valid name here, but does not use it when deleting.
+      TF_VAR_image: 000000000000.dkr.ecr.us-east-1.amazonaws.com/cloudops-hub-api:deleting
+      TF_VAR_alarm_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Delete
+        working-directory: infrastructure/terraform/environments/dev
+        env:
+          STATE_BUCKET: ${{ secrets.AWS_STATE_BUCKET }}
+        run: |
+          terraform init -no-color "-backend-config=bucket=$STATE_BUCKET"
+          terraform destroy -no-color -auto-approve
+      # Asks AWS itself, not Terraform.
+      - name: Check that nothing billable is left
+        if: ${{ always() }}
+        run: bash scripts/ci/check-deleted.sh

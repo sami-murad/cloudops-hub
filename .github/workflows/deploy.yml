@@ -1,0 +1,132 @@
+# Puts the current main branch on AWS. Start it by hand: Actions > Deploy > Run workflow.
+# From this moment AWS costs about 0.07 USD an hour, until the workflow "Delete environment" runs.
+name: Deploy
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+# Deploy and delete never run at the same time, and a running change is never cut off.
+concurrency:
+  group: aws-dev
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    name: Deploy to dev
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: aws-dev
+    permissions:
+      contents: read
+      id-token: write # short-lived sign-in to AWS
+    env:
+      AWS_REGION: us-east-1
+      TF_IN_AUTOMATION: '1'
+      TF_INPUT: '0'
+      TF_VAR_alarm_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Everything that can fail without AWS comes first, so a bad version costs nothing.
+      - name: Build the API image
+        run: docker build --file docker/backend.Dockerfile --tag cloudops-hub-api:local .
+      - name: Refuse an image with serious vulnerabilities that have a fix
+        run: |
+          bash scripts/ci/install-tools.sh trivy
+          trivy image --scanners vuln --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 cloudops-hub-api:local
+      # No package cache: this job can change AWS, and other jobs can write to a cache.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build the website
+        working-directory: frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+
+      - name: Store the image
+        run: |
+          account="$(aws sts get-caller-identity --query Account --output text)"
+          registry="$account.dkr.ecr.$AWS_REGION.amazonaws.com"
+          image="$registry/cloudops-hub-api:$GITHUB_SHA"
+          echo "TF_VAR_image=$image" >> "$GITHUB_ENV"
+          # A tag can never be overwritten, so a second run of the same commit uses the stored image.
+          if aws ecr describe-images --repository-name cloudops-hub-api --image-ids "imageTag=$GITHUB_SHA" > /dev/null 2>&1; then
+            echo 'This commit is already stored'
+          else
+            aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+            docker tag cloudops-hub-api:local "$image"
+            docker push --quiet "$image"
+          fi
+
+      - name: Plan the infrastructure
+        working-directory: infrastructure/terraform/environments/dev
+        env:
+          STATE_BUCKET: ${{ secrets.AWS_STATE_BUCKET }}
+        run: |
+          terraform init -no-color "-backend-config=bucket=$STATE_BUCKET"
+          terraform plan -no-color -out=dev.tfplan
+          # A deployment must never delete or replace the database or the website files.
+          if ! terraform show -json dev.tfplan | jq -e '[.resource_changes[]
+              | select(.type == "aws_db_instance" or .type == "aws_s3_bucket")
+              | select(.change.actions | index("delete"))] | length == 0' > /dev/null; then
+            echo '::error::This plan would delete stored data. Nothing was changed.'
+            exit 1
+          fi
+      - name: Create or update the infrastructure
+        working-directory: infrastructure/terraform/environments/dev
+        run: |
+          terraform apply -no-color dev.tfplan
+          terraform output -json deployment > "$RUNNER_TEMP/deployment.json"
+          echo "APP_URL=$(terraform output -raw url)" >> "$GITHUB_ENV"
+
+      - name: Update the database and start the new version
+        run: bash scripts/ci/release.sh "$RUNNER_TEMP/deployment.json"
+      - name: Publish the website
+        run: bash scripts/ci/publish-website.sh "$RUNNER_TEMP/deployment.json" frontend/dist
+
+      - name: Smoke test
+        run: bash scripts/ci/smoke-test.sh "$APP_URL"
+      - name: Only CloudFront can reach the load balancer
+        run: |
+          host="$(aws elbv2 describe-load-balancers --names cloudops-hub-dev --query 'LoadBalancers[0].DNSName' --output text)"
+          if curl --silent --max-time 8 --output /dev/null "http://$host/"; then
+            echo '::error::The load balancer answered a direct request'
+            exit 1
+          fi
+          echo 'PASS  a direct request gets no answer'
+      - name: Browser test on the real address
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: ${{ env.APP_URL }}
+        run: npm run test:e2e
+
+      - name: Summary
+        if: ${{ always() }}
+        run: |
+          {
+            echo "### ${APP_URL:-No address yet}"
+            echo
+            echo 'AWS may now cost about **0.07 USD an hour**, even if this run failed.'
+            echo 'Run the workflow **Delete environment** when you have finished.'
+          } >> "$GITHUB_STEP_SUMMARY"

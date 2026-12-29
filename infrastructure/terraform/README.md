@@ -2,7 +2,8 @@
 
 The design is explained in [AWS design](../../docs/aws-design.md).
 
-> **Do not run `terraform apply` for `dev` or `prod`.** GitHub Actions will deploy `dev` in Phase 11.
+> **Do not run `terraform apply` for `dev` or `prod`.** GitHub Actions deploys `dev`, see
+> [Deployment](../../docs/deployment.md).
 > `scripts/setup-aws.ps1` applies the `bootstrap` folder. See [AWS account](../../docs/aws-account.md).
 
 ## Check the code
