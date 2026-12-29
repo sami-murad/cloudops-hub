@@ -13,7 +13,8 @@ to `main`, and once a week. It is free, because the repository is public and use
 
 ## Safety
 
-- The workflow can only read the code. It has no secrets and no access to AWS.
+- This workflow can only read the code. It uses no secrets and has no access to AWS. A separate
+  workflow signs in to AWS after a manual approval. See [AWS account](aws-account.md).
 - Actions are pinned to a full commit, and scanners to a checksum. A replaced tag or download
   cannot run. This happened to the official Trivy action in March 2026.
 - Dependabot opens grouped update requests once a month, after new releases are a week old.

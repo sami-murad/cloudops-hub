@@ -53,6 +53,11 @@ variable "secret_arns" {
   type        = map(string)
 }
 
+variable "permissions_boundary_arn" {
+  description = "Upper limit for the permissions of the role that this module creates."
+  type        = string
+}
+
 variable "origin_secret" {
   description = "Header value that only our CloudFront distribution sends."
   type        = string
