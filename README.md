@@ -15,8 +15,9 @@ local development to a tested AWS deployment.
 | 3 | Flask API, database, authentication | Done ([guide](backend/README.md), [evidence](docs/evidence/phase-03-backend.md)) |
 | 4 | React frontend | Done ([guide](frontend/README.md), [evidence](docs/evidence/phase-04-frontend.md)) |
 | 5 | Docker and Docker Compose | Done ([guide](docker/README.md), [evidence](docs/evidence/phase-05-docker.md)) |
-| 6 | Automated tests and security scans | In review ([guide](docs/ci.md)) |
-| 7 to 11 | Terraform, GitHub OIDC, AWS ECS deployment | Planned |
+| 6 | Automated tests and security scans | Done ([guide](docs/ci.md), [evidence](docs/evidence/phase-06-ci.md)) |
+| 8 to 9 | AWS design and Terraform code | In review ([design](docs/aws-design.md), [guide](infrastructure/terraform/README.md)) |
+| 7, 10, 11 | AWS account, GitHub OIDC, AWS ECS deployment | Planned |
 | 13 to 14 | Monitoring, backup and restore | Planned |
 | 15 | Kubernetes with kind and Helm | Planned |
 | 16 to 17 | Load and failure tests, release | Planned |
@@ -61,6 +62,7 @@ Amazon ECS Fargate, CloudWatch, Prometheus, Grafana, Kubernetes and Helm.
 - [Backend](backend/README.md)
 - [Frontend](frontend/README.md)
 - [Docker](docker/README.md)
+- [AWS design](docs/aws-design.md)
 - [Automated checks](docs/ci.md)
 - [Costs](docs/costs.md)
 - [Security](SECURITY.md)
