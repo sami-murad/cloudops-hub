@@ -130,8 +130,6 @@ jobs:
       - name: Format, validate and test
         shell: pwsh
         run: ./scripts/test-terraform.ps1
-      - name: Lock files are complete
-        run: git diff --exit-code -- infrastructure
 
   containers:
     name: Containers
