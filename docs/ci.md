@@ -8,6 +8,7 @@ to `main`, and once a week. It is free, because the repository is public and use
 | Backend | Lint, format, tests on PostgreSQL 17, coverage of at least 90%, vulnerable packages |
 | Frontend | Lint, format, types, build, component tests, vulnerable packages |
 | Secrets and configuration | Secrets in the whole Git history, workflow mistakes, unsafe Docker and Terraform settings |
+| Infrastructure | Terraform format, validation and tests, without an AWS account |
 | Containers | Builds the images, runs `scripts/test-containers.ps1`, scans both images with Trivy |
 
 ## Safety
@@ -20,7 +21,7 @@ to `main`, and once a week. It is free, because the repository is public and use
 ## Protection of `main`
 
 [`ruleset-main.json`](../.github/ruleset-main.json) defines the rule: changes reach `main` only
-through a pull request, all four jobs must pass, and nobody can delete the branch or rewrite its
+through a pull request, all five jobs must pass, and nobody can delete the branch or rewrite its
 history. No second person has to approve, because this project has one developer. Create the rule
 once:
 
@@ -28,7 +29,14 @@ once:
 gh api -X POST "repos/{owner}/{repo}/rulesets" --input .github/ruleset-main.json
 ```
 
-To change or pause it, open **Settings > Rules > Rulesets** on GitHub.
+After changing the file, update the existing rule:
+
+```powershell
+$id = gh api "repos/{owner}/{repo}/rulesets" --jq ".[0].id"
+gh api -X PUT "repos/{owner}/{repo}/rulesets/$id" --input .github/ruleset-main.json
+```
+
+To pause it, open **Settings > Rules > Rulesets** on GitHub.
 
 ## When a check fails
 
