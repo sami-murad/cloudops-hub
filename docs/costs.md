@@ -1,12 +1,13 @@
 # Costs
 
-Local development costs $0. The application is not deployed to AWS yet.
+Local development costs $0. The application costs money only between a run of **Deploy** and a run of
+**Delete environment**. See [Deployment](deployment.md).
 
 The [account setup](aws-account.md) has no hourly cost. The budget and the GitHub sign-in are free.
 The state bucket holds a few kilobytes, which costs less than $0.01 a month. Stored images cost
 about $0.10 per GB and month after the first deployment.
 
-These are estimates in USD for US East (N. Virginia), made on 28 December 2026 with 730
+These are estimates in USD for US East (N. Virginia), checked on 30 December 2026 with 730
 hours in a month. Check current prices again before every deployment.
 
 | Component | Hourly rate | `dev` per month |
@@ -21,8 +22,9 @@ hours in a month. Check current prices again before every deployment.
 | **Total** | **about 0.07** | **51.05** |
 
 - An 8-hour session costs about $0.56.
-- The RDS rates came from third-party lists. Confirm them in the
-  [AWS Pricing Calculator](https://calculator.aws/) before deployment.
+- The load balancer is billed for every started hour.
+- The RDS rates come from several independent lists that quote the AWS price list of November and
+  December 2026. The [AWS Pricing Calculator](https://calculator.aws/) shows the current rate.
 - Tax, data transfer, S3 and CloudFront usage are not included.
 - A budget sends alerts. It does not stop spending. Destroying resources does.
 

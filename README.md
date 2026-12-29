@@ -5,8 +5,8 @@
 A project and task management application, built to practise the full path from
 local development to a tested AWS deployment.
 
-> **Status:** in development. The table below shows what exists today. Nothing is
-> deployed to AWS yet.
+> **Status:** in development. The table below shows what exists today. AWS runs
+> only during demonstrations, to save money.
 
 | Phase | Work | Status |
 | --- | --- | --- |
@@ -17,8 +17,8 @@ local development to a tested AWS deployment.
 | 5 | Docker and Docker Compose | Done ([guide](docker/README.md), [evidence](docs/evidence/phase-05-docker.md)) |
 | 6 | Automated tests and security scans | Done ([guide](docs/ci.md), [evidence](docs/evidence/phase-06-ci.md)) |
 | 8 to 9 | AWS design and Terraform code | Done ([design](docs/aws-design.md), [guide](infrastructure/terraform/README.md), [evidence](docs/evidence/phase-08-09-terraform.md)) |
-| 7, 10 | AWS account and GitHub OIDC | In review ([guide](docs/aws-account.md)) |
-| 11 | AWS ECS deployment | Planned |
+| 7, 10 | AWS account and GitHub OIDC | Done ([guide](docs/aws-account.md), [evidence](docs/evidence/phase-07-10-aws-access.md)) |
+| 11 | AWS ECS deployment | In review ([guide](docs/deployment.md)) |
 | 13 to 14 | Monitoring, backup and restore | Planned |
 | 15 | Kubernetes with kind and Helm | Planned |
 | 16 to 17 | Load and failure tests, release | Planned |
