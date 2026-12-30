@@ -1,6 +1,7 @@
 # The complete application on this computer. Values come from .env.
 #   docker compose up --detach --wait db    only PostgreSQL, for development
 #   scripts/start-app.ps1                   everything, in containers
+#   scripts/start-monitoring.ps1            the same, with Prometheus and Grafana
 name: cloudops-hub
 
 x-hardening: &hardening
@@ -9,22 +10,24 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
   restart: unless-stopped
 
+x-api-settings: &api-settings
+  # The same strict settings as on AWS. Browsers accept the secure cookie on localhost.
+  APP_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DB_HOST: db
+  DB_PORT: 5432
+  POSTGRES_DB: ${POSTGRES_DB:?Run scripts/setup-backend.ps1 first}
+  POSTGRES_USER: ${POSTGRES_USER:?Run scripts/setup-backend.ps1 first}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup-backend.ps1 first}
+  JWT_SECRET: ${JWT_SECRET:?Run scripts/setup-backend.ps1 first}
+  TRUSTED_PROXY_COUNT: 1
+
 x-api: &api
   image: cloudops-hub-api:local
   build:
     context: .
     dockerfile: docker/backend.Dockerfile
-  environment:
-    # The same strict settings as on AWS. Browsers accept the secure cookie on localhost.
-    APP_ENV: production
-    LOG_LEVEL: ${LOG_LEVEL:-INFO}
-    DB_HOST: db
-    DB_PORT: 5432
-    POSTGRES_DB: ${POSTGRES_DB:?Run scripts/setup-backend.ps1 first}
-    POSTGRES_USER: ${POSTGRES_USER:?Run scripts/setup-backend.ps1 first}
-    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/setup-backend.ps1 first}
-    JWT_SECRET: ${JWT_SECRET:?Run scripts/setup-backend.ps1 first}
-    TRUSTED_PROXY_COUNT: 1
+  environment: *api-settings
   tmpfs: [/tmp]
   mem_limit: 256m
 
@@ -63,7 +66,12 @@ services:
 
   api:
     <<: [*api, *hardening]
-    networks: [data, web]
+    environment:
+      <<: *api-settings
+      # The web server passes on only /api, so /metrics cannot be opened from outside.
+      METRICS_ENABLED: 'true'
+      PROMETHEUS_MULTIPROC_DIR: /tmp/metrics
+    networks: [data, web, monitoring]
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -84,9 +92,62 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # Only with "--profile monitoring". Reads the numbers of the API every 15 seconds.
+  prometheus:
+    <<: *hardening
+    profiles: [monitoring]
+    # Version 3.13 receives security updates until July 2027.
+    image: prom/prometheus:v3.13.7
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=500MB
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    tmpfs: [/tmp]
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks: [monitoring]
+    mem_limit: 256m
+
+  # Shows the numbers. Everybody on this computer can look, nobody can sign in or change
+  # anything, so there is no password. The dashboard comes from the repository.
+  grafana:
+    <<: *hardening
+    profiles: [monitoring]
+    # Version 12.4 receives security updates until May 2027 and contains the Prometheus
+    # connection. Version 13.2 and later install it separately.
+    image: grafana/grafana:12.4.18
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: 'true'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/dashboards/cloudops-hub.json
+      GF_PLUGINS_PREINSTALL_DISABLED: 'true'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_NEWS_NEWS_FEED_ENABLED: 'false'
+      GF_SNAPSHOTS_EXTERNAL_ENABLED: 'false'
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3030}:3000"
+    tmpfs:
+      - /tmp
+      - /var/lib/grafana:uid=472,gid=0
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/dashboards:ro
+    networks: [monitoring]
+    mem_limit: 512m
+
 networks:
   data:
   web:
+  monitoring:
 
 volumes:
   db-data:
+  prometheus-data:

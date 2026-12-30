@@ -1,6 +1,6 @@
 # Shortcuts for Linux, macOS and CI. On Windows, use the PowerShell scripts in scripts/.
 .DEFAULT_GOAL := help
-.PHONY: help up stop logs status test-backend test-frontend
+.PHONY: help up monitoring stop logs status test-backend test-frontend
 
 help: ## Show this list
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /'
@@ -8,8 +8,11 @@ help: ## Show this list
 up: ## Build and start the complete application
 	docker compose up --build --detach --wait
 
+monitoring: ## The same, with Prometheus and Grafana
+	docker compose --profile monitoring up --build --detach --wait
+
 stop: ## Stop the application and keep its data
-	docker compose stop
+	docker compose --profile monitoring stop
 
 logs: ## Follow the logs
 	docker compose logs --follow

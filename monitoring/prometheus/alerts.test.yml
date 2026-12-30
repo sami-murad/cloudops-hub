@@ -1,0 +1,73 @@
+# Tests the alert rules with invented numbers: promtool test rules alerts.test.yml
+rule_files: [alerts.yml]
+evaluation_interval: 15s
+
+tests:
+  - name: a short interruption is not an alert, a long one is
+    interval: 15s
+    input_series:
+      - series: 'up{job="api", instance="api:5000"}'
+        values: '1x4 0x2 1x4 0x20'
+      - series: 'cloudops_database_up{job="api", instance="api:5000"}'
+        values: '1x4 0x2 1x4 0x20'
+    alert_rule_test:
+      - { eval_time: 1m45s, alertname: ApiDown, exp_alerts: [] }
+      - { eval_time: 1m45s, alertname: DatabaseDown, exp_alerts: [] }
+      - eval_time: 5m
+        alertname: ApiDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: api, instance: 'api:5000' }
+            exp_annotations:
+              summary: The API does not answer
+              action: 'Run: docker compose logs --tail 50 api'
+      - eval_time: 5m
+        alertname: DatabaseDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: api, instance: 'api:5000' }
+            exp_annotations:
+              summary: The API cannot reach the database
+              action: 'Run: docker compose logs --tail 50 db'
+
+  - name: 20% server errors
+    interval: 15s
+    input_series:
+      - series: 'http_requests_total{method="GET", route="/api/projects", status="200"}'
+        values: '0+8x60'
+      - series: 'http_requests_total{method="GET", route="/api/projects", status="500"}'
+        values: '0+2x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ManyServerErrors
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations:
+              summary: More than 5% of the requests fail
+              action: Search the API log for "level":"ERROR"
+
+  - name: user mistakes are not server errors
+    interval: 15s
+    input_series:
+      - series: 'http_requests_total{method="GET", route="/api/projects", status="200"}'
+        values: '0+1x60'
+      - series: 'http_requests_total{method="GET", route="/api/projects", status="401"}'
+        values: '0+9x60'
+    alert_rule_test:
+      - { eval_time: 10m, alertname: ManyServerErrors, exp_alerts: [] }
+
+  - name: slow answers
+    interval: 15s
+    input_series:
+      - series: 'http_request_duration_seconds_bucket{method="GET", route="/api/stats", le="1"}'
+        values: '0+5x80'
+      - series: 'http_request_duration_seconds_bucket{method="GET", route="/api/stats", le="2.5"}'
+        values: '0+10x80'
+      - series: 'http_request_duration_seconds_bucket{method="GET", route="/api/stats", le="+Inf"}'
+        values: '0+10x80'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: SlowAnswers
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: 5% of the requests take longer than one second
+              action: Open the Grafana dashboard and look for the slowest address

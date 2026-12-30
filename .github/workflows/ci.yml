@@ -162,6 +162,9 @@ jobs:
       - name: Build and test the complete application
         shell: pwsh
         run: ./scripts/test-containers.ps1
+      - name: Test monitoring and alerts
+        shell: pwsh
+        run: ./scripts/test-monitoring.ps1
       - name: Install scanner
         run: bash scripts/ci/install-tools.sh trivy
       # Problems without a fix are shown by the next step, but do not block a merge.

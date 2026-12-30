@@ -65,6 +65,8 @@ class Config:
     REFRESH_TOKEN_LIFETIME: timedelta = timedelta(days=7)
     TRUSTED_PROXY_COUNT: int = 0
     LOG_LEVEL: str = "INFO"
+    # Adds /metrics for Prometheus. Only inside a private network, never on the internet.
+    METRICS_ENABLED: bool = False
 
     # Requests in this API are small JSON documents.
     MAX_CONTENT_LENGTH: int = 64 * 1024
@@ -121,4 +123,5 @@ class Config:
             REFRESH_TOKEN_LIFETIME=timedelta(days=_integer("REFRESH_TOKEN_DAYS", 7, 1)),
             TRUSTED_PROXY_COUNT=_integer("TRUSTED_PROXY_COUNT", 0),
             LOG_LEVEL=os.environ.get("LOG_LEVEL", "INFO").strip().upper(),
+            METRICS_ENABLED=os.environ.get("METRICS_ENABLED", "").strip().lower() == "true",
         )

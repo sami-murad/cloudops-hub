@@ -1,0 +1,39 @@
+# Prometheus shows these alerts on its Alerts page, and Grafana shows how many are active.
+# Nothing is sent by email: on AWS, CloudWatch alarms do that.
+groups:
+  - name: cloudops-hub
+    rules:
+      - alert: ApiDown
+        expr: up{job="api"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The API does not answer
+          action: 'Run: docker compose logs --tail 50 api'
+
+      - alert: DatabaseDown
+        expr: cloudops_database_up == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: The API cannot reach the database
+          action: 'Run: docker compose logs --tail 50 db'
+
+      # The second condition ignores a single error when there is almost no traffic.
+      - alert: ManyServerErrors
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m])) > 0.05
+          and sum(increase(http_requests_total{status=~"5.."}[5m])) > 5
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: More than 5% of the requests fail
+          action: Search the API log for "level":"ERROR"
+
+      - alert: SlowAnswers
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 1
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: 5% of the requests take longer than one second
+          action: Open the Grafana dashboard and look for the slowest address

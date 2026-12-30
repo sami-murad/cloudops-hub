@@ -36,6 +36,7 @@ first.
 | `api` | Flask with gunicorn | `web` only |
 | `migrate` | Updates the database tables once, then stops | Nothing |
 | `db` | PostgreSQL 17 | `api`, and this computer on port 5433 |
+| `prometheus`, `grafana` | Optional, see [Monitoring](../monitoring/README.md) | This computer, ports 9090 and 3030 |
 
 `migrate` showing `Exited (0)` is correct. If it fails, the API does not start.
 
