@@ -19,7 +19,8 @@ local development to a tested AWS deployment.
 | 8 to 9 | AWS design and Terraform code | Done ([design](docs/aws-design.md), [guide](infrastructure/terraform/README.md), [evidence](docs/evidence/phase-08-09-terraform.md)) |
 | 7, 10 | AWS account and GitHub OIDC | Done ([guide](docs/aws-account.md), [evidence](docs/evidence/phase-07-10-aws-access.md)) |
 | 11 | AWS ECS deployment | In review ([guide](docs/deployment.md)) |
-| 13 to 14 | Monitoring, backup and restore | Planned |
+| 13 | Monitoring with Prometheus, Grafana and CloudWatch | In review ([guide](monitoring/README.md)) |
+| 14 | Backup, restore and security testing | Planned |
 | 15 | Kubernetes with kind and Helm | Planned |
 | 16 to 17 | Load and failure tests, release | Planned |
 

@@ -35,6 +35,15 @@ updates:
     groups:
       terraform: { patterns: ['*'] }
 
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: monthly }
+    cooldown: { default-days: 7 }
+    ignore:
+      # Stay on the versions with long support. PostgreSQL also needs its data converted.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+
   - package-ecosystem: docker
     directory: /docker
     schedule: { interval: monthly }

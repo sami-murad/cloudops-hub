@@ -13,6 +13,7 @@ dependencies = [
   "flask-sqlalchemy",
   "gunicorn; sys_platform != 'win32'",
   "marshmallow",
+  "prometheus-client",
   "psycopg[binary]",
   "pyjwt",
   "python-dotenv",

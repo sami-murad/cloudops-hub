@@ -36,4 +36,8 @@ def create_app(config: Config | None = None) -> Flask:
     register_blueprints(app)
     register_http_hooks(app)
     register_commands(app)
+    if config.METRICS_ENABLED:
+        from app.metrics import register_metrics
+
+        register_metrics(app)
     return app
